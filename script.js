@@ -113,12 +113,27 @@ if (header && heroEl) {
   update();
 }
 
-// Small live tiles: silent loops that play only while on screen and while the viewer is closed.
-const loops = [...document.querySelectorAll('video.loop')];
-if (loops.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+// Moving tiles: every film tile plays a short silent preview (NAME-loop.mp4) while it is on screen.
+// The cover image stays underneath, so a tile is never empty if its preview is slow or missing.
+const saveData = navigator.connection && navigator.connection.saveData;
+if (!saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.querySelectorAll('.tile[data-loop]').forEach((tile) => {
+    const v = document.createElement('video');
+    v.className = 'loop over';
+    v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none';
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+    v.dataset.lazy = tile.dataset.loop;
+    v.addEventListener('playing', () => v.classList.add('on'));
+    v.addEventListener('error', () => v.remove());
+    tile.querySelector('img').after(v);
+  });
+  const loops = [...document.querySelectorAll('video.loop')];
   const visible = new Set();
   const refresh = () => loops.forEach((v) => {
-    if (visible.has(v) && !player.open) v.play().catch(() => {}); else v.pause();
+    if (visible.has(v) && !player.open) {
+      if (v.dataset.lazy) { v.src = v.dataset.lazy; delete v.dataset.lazy; }
+      v.play().catch(() => {});
+    } else v.pause();
   });
   const io = new IntersectionObserver((entries) => {
     entries.forEach((e) => { if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target); });
