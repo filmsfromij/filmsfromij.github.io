@@ -55,6 +55,20 @@ photos.forEach((ph) => {
   ph.addEventListener('click', () => {
     reel.pause();
     player.classList.add('photo-mode');
+    shown = photos.filter((x) => !x.hidden);
+    showPhoto(shown.indexOf(ph));
+    player.showModal();
+  });
+});
+
+// Featured photos open the same viewer, stepping through that photo's gallery category.
+document.querySelectorAll('.feat').forEach((btn) => {
+  const ph = photos.find((x) => x.dataset.full === btn.dataset.photo);
+  if (!ph) return;
+  btn.addEventListener('click', () => {
+    reel.pause();
+    player.classList.add('photo-mode');
+    shown = photos.filter((x) => x.dataset.cat === ph.dataset.cat);
     showPhoto(shown.indexOf(ph));
     player.showModal();
   });
