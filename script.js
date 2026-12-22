@@ -112,3 +112,18 @@ if (header && heroEl) {
   addEventListener('resize', update);
   update();
 }
+
+// Small live tiles: silent loops that play only while on screen and while the viewer is closed.
+const loops = [...document.querySelectorAll('video.loop')];
+if (loops.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const visible = new Set();
+  const refresh = () => loops.forEach((v) => {
+    if (visible.has(v) && !player.open) v.play().catch(() => {}); else v.pause();
+  });
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target); });
+    refresh();
+  }, { threshold: 0.25 });
+  loops.forEach((v) => io.observe(v));
+  new MutationObserver(refresh).observe(player, { attributes: true, attributeFilter: ['open'] });
+}
